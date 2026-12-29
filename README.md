@@ -1,7 +1,7 @@
 # Dashboard-K3
 Aplikasi berbasis web untuk pengelolaan dokumen, pemeriksaan, dan ekspor data secara digital menggunakan Python Flask.
 
-# Jalankan (Windows, terminal di folder ini)
+# Jalankan 
 
     python -m venv venv
     venv\Scripts\python -m pip install -r requirements.txt
