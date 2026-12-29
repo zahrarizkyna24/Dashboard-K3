@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "_isian.html" import isian with context %}{% block isi %}
+<h1>Ubah {{title}}</h1>
+<form method="post" enctype="multipart/form-data" class="panel grid"><input type="hidden" name="csrf" value="{{session.csrf}}">
+{{ isian(fields, r) }}
+<label>Ganti dokumen (opsional)<input type="file" name="dokumen"></label><button>Simpan perubahan</button></form>
+<form method="post" id="hapus"><input type="hidden" name="csrf" value="{{session.csrf}}">
+<label class="yakin"><input type="checkbox" required> Saya yakin menghapus data ini</label><button class="tolak" name="hapus" value="1">Hapus data</button></form>
+{% endblock %}

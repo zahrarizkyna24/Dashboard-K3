@@ -1,0 +1,16 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitoring K3 PLN</title>
+<link rel="icon" href="{{ url_for('static', filename='logo-pln.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=4) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='peran.css') }}"></head>
+<body class="{{ 'app' if user else 'masuk' }}">
+{% if user %}<header><a class="logo" href="/"><img src="{{ url_for('static', filename='logo-pln.png') }}" alt="Logo PLN"><span>Monitoring K3<small>{{ user['unit'] or 'PLN UID Aceh' }}</small></span></a>
+<nav><a href="/" {% if request.path=='/' %}class="on"{% endif %}>Beranda</a>
+{% for k,v in MODUL.items() %}<a href="/{{k}}" {% if request.path=='/'+k and not request.args.get('bidang') %}class="on"{% endif %}>{{v[0]}}</a>
+{% if k=='matlev' and request.path=='/matlev' %}{% for b in MATLEV %}<a class="sub {{ 'on' if request.args.get('bidang')==b }}" href="/matlev?bidang={{b}}">{{b}}</a>{% endfor %}{% endif %}{% endfor %}
+{% if user['role']=='master' %}<a href="/pengguna" {% if request.path=='/pengguna' %}class="on"{% endif %}>Kelola Pengguna</a><a href="/drive" {% if request.path=='/drive' %}class="on"{% endif %}>Google Drive</a>{% endif %}</nav>
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="link">Keluar</button></form>
+</header>{% endif %}
+<main>{% for msg in get_flashed_messages() %}<p class="flash" role="status">{{msg}}</p>{% endfor %}
+{% block isi %}{% endblock %}</main>
+<script src="{{ url_for('static', filename='form.js') }}"></script></body></html>

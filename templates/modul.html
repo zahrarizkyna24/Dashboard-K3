@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_isian.html" import isian with context %}{% block isi %}
+<h1>{{title}}</h1>
+{% if m=='matlev' and not bidang %}<div class="bidang">{% for b in MATLEV %}<a href="/matlev?bidang={{b}}">{{b}}<small>{{ 'Triwulan' if b=='KAM' else 'Semester' }}</small></a>{% endfor %}</div>
+{% else %}
+{% if user['role'] in ('admin','master') %}
+<section class="panel"><h2>Tambah dokumen</h2>
+<form method="post" enctype="multipart/form-data" class="grid"><input type="hidden" name="csrf" value="{{session.csrf}}">
+{{ isian(fields, request.form, bidang) }}
+<label>Upload dokumen (maks. 10 MB)<input type="file" name="dokumen" required></label><button>Simpan dokumen</button></form></section>
+{% endif %}
+{% if m in ('serkom','riksa') %}<div class="filter" id="data">
+{% for nilai, teks in [('','Semua'),('segera','Segera berakhir'),('kedaluwarsa','Kedaluwarsa'),('diperbarui','Sudah diperbarui')] %}
+<a {% if masa==nilai %}class="on"{% endif %} href="{{ url_for('modul', m=m, masa=nilai or None, unit=unit or None) }}">{{teks}}</a>
+{% endfor %}</div>{% endif %}
+<form class="search">{% if masa %}<input type="hidden" name="masa" value="{{masa}}">{% endif %}{% if bidang %}<input type="hidden" name="bidang" value="{{bidang}}">{% endif %}
+<input name="q" value="{{q}}" placeholder="Cari nama, nomor, atau status" aria-label="Kata kunci">
+{% if user['role']!='admin' %}<select name="unit" aria-label="Unit"><option value="">Semua unit</option>{% for u in UNIT %}<option {{ 'selected' if u==unit }}>{{u}}</option>{% endfor %}</select>{% endif %}
+<button>Cari</button><button formaction="/ekspor/{{m}}">Ekspor ZIP</button></form>
+<div class="scroll"><table><thead><tr>{% for f in fields %}<th>{{f[1]}}</th>{% endfor %}<th>Status</th><th>Dokumen</th></tr></thead><tbody>
+{% for r in rows %}<tr>{% for f in fields %}<td>{{r[f[0]] or '-'}}
+{% if f[0]=='tgl_berakhir' %}{% if r['id'] in lama %}<span class="tag">Sudah diperbarui</span>{% elif r[f[0]]<today %}<span class="tag bad">Kedaluwarsa</span>{% elif r[f[0]]<=soon %}<span class="tag warn">Segera berakhir</span>{% endif %}{% endif %}</td>{% endfor %}
+<td class="status"><span class="tag {{r['status']}}">{{r['status']}}</span>
+{% if r['alasan'] %}<small>Alasan: {{r['alasan']}}</small>{% endif %}
+{% if user['role'] in ('verifikator','master') %}<form method="post" action="/periksa/{{m}}/{{r['id']}}">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input name="alasan" placeholder="Alasan jika ditolak" aria-label="Alasan">
+<button class="terima" name="status" value="Diterima">Terima</button><button class="tolak" name="status" value="Ditolak">Tolak</button></form>{% endif %}</td>
+<td style="white-space:nowrap">{% if r['file'].rsplit('.',1)[-1] in ('pdf','jpg','jpeg','png') %}<a href="/dokumen/{{m}}/{{r['id']}}?lihat=1" target="_blank">Lihat</a> | {% endif %}<a href="/dokumen/{{m}}/{{r['id']}}">Unduh</a>
+{% if user['role']=='master' %} | <a href="/ubah/{{m}}/{{r['id']}}">Ubah</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="{{fields|length+2}}">Belum ada dokumen.</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}{% endblock %}

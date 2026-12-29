@@ -1,0 +1,10 @@
+{% macro isian(fields, v, bidang='') %}
+{% for name,label,type,opts in fields %}
+{% if name=='unit' and user['role']=='admin' %}<label>Unit<input value="{{user['unit']}}" name="unit" readonly></label>
+{% elif name=='bidang' and bidang %}<input type="hidden" name="bidang" value="{{bidang}}">
+{% else %}<label>{{label}}
+{% if type in ('select','group') %}<select name="{{name}}" required><option value="">Pilih</option>
+{% if type=='group' %}{% for grp,items in opts.items() %}<optgroup label="{{grp}}">{% for o in items %}<option {{ 'selected' if v[name]==o }}>{{o}}</option>{% endfor %}</optgroup>{% endfor %}
+{% else %}{% for o in opts if not (name=='periode' and bidang and o.startswith('Triwulan') != (bidang=='KAM')) %}<option {{ 'selected' if v[name]==o }}>{{o}}</option>{% endfor %}{% endif %}</select>
+{% else %}<input type="{{type}}" name="{{name}}" value="{{v[name] or ''}}" required>{% endif %}</label>{% endif %}
+{% endfor %}{% endmacro %}

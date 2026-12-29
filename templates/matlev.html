@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block isi %}
+<style>
+.lembar td.no,.lembar th.no{width:70px}.lembar td.lv,.lembar th.lv{width:130px;text-align:center}
+.lembar input{width:100%;min-height:38px;text-align:center}
+.lembar tr.induk td,.lembar tr.akhir td{font-weight:700;background:#f1f8fd}
+.lembar + button{margin-top:16px}.scroll + button{margin-top:16px}
+</style>
+<h1>{{title}}</h1>
+{% if not bidang %}<div class="bidang">{% for b in MATLEV %}<a href="/matlev?bidang={{b}}">{{b}}<small>{{ 'Triwulan' if b=='KAM' else 'Semester' }}</small></a>{% endfor %}</div>
+{% else %}
+<form class="search"><input type="hidden" name="bidang" value="{{bidang}}">
+<select name="periode" aria-label="Periode" onchange="this.form.submit()">{% for p in daftar_periode %}<option {{ 'selected' if p==periode }}>{{p}}</option>{% endfor %}</select>
+{% if user['role']!='admin' %}<select name="unit" aria-label="Unit" onchange="this.form.submit()">{% for u in UNIT %}<option {{ 'selected' if u==unit }}>{{u}}</option>{% endfor %}</select>{% endif %}
+<button>Tampilkan</button></form>
+<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}">
+<div class="scroll"><table class="lembar" data-berbobot="{{ 1 if berbobot else 0 }}">
+<thead><tr><th class="no">#</th><th>Action Plan</th><th class="lv">Level</th></tr></thead>
+{% for no, judul, anak in plan %}<tbody>
+<tr class="induk"><td class="no">{{no}}</td><td>{{judul}}</td><td class="lv">-</td></tr>
+{% for n, kegiatan, bobot in anak %}<tr><td class="no">{{n}}</td><td>{{kegiatan}}</td>
+<td class="lv"><input type="text" inputmode="decimal" name="level_{{n}}" autocomplete="off" pattern="[0-4](\.[0-9]+)?|5(\.0+)?" title="Angka 0 sampai 5, pakai titik. Contoh: 3.5" value="{{nilai.get(n,'')}}" data-bobot="{{bobot}}" aria-label="Level {{n}}" {{ '' if boleh else 'disabled' }}></td></tr>{% endfor %}
+</tbody>{% endfor %}
+<tfoot><tr class="akhir"><td></td><td>Nilai Akhir</td><td class="lv" id="akhir">-</td></tr></tfoot>
+</table></div>
+{% if boleh %}<button>Simpan level</button>{% endif %}</form>
+<script>
+const tabel = document.querySelector('.lembar');
+const hitung = () => {
+  let jumlah = 0, total = 0, banyak = 0, lengkap = true;
+  tabel.querySelectorAll('tbody').forEach(grup => {
+    let n = 0, w = 0, kosong = false;
+    grup.querySelectorAll('input').forEach(i => {
+      if (i.value === '' || !(Number(i.value) >= 0 && Number(i.value) <= 5)) { kosong = true; return; }
+      n += i.value * i.dataset.bobot;
+      w += Number(i.dataset.bobot);
+    });
+    grup.querySelector('.induk .lv').textContent = kosong || !w ? '-' : (n / w).toFixed(2);
+    if (kosong) lengkap = false;
+    else { total += n; jumlah += n / w; banyak++; }
+  });
+  const akhir = tabel.dataset.berbobot === '1' ? total : jumlah / banyak;
+  document.getElementById('akhir').textContent = lengkap ? akhir.toFixed(2) : '-';
+};
+tabel.addEventListener('input', e => { e.target.value = e.target.value.replace(',', '.'); hitung(); });
+hitung();
+</script>
+{% endif %}{% endblock %}

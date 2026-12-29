@@ -1,0 +1,25 @@
+nav a.sub{margin-left:18px;padding-block:8px;font-size:.95rem}
+.bidang{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;max-width:1000px}
+.bidang a{padding:36px;border:1px solid #d5dde3;border-radius:16px;text-decoration:none;font-size:1.8rem;color:#0d2b45}
+.bidang a:hover{background:#f1f8fd;border-color:#0b6fb8}
+.bidang small{display:block;font-size:1rem;color:#52646f}
+.tag.Menunggu{background:#e7ecf0;color:#33444f}
+.tag.Diterima{background:#177a3c;color:#fff}
+.tag.Ditolak{background:#b3101c;color:#fff}
+.status{min-width:230px}.status small{display:block}
+.status form{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.status input{width:100%;min-height:38px}
+.status button{min-height:38px;padding:4px 14px}
+button.terima{background:#177a3c}button.tolak{background:#b3101c}
+.yakin{display:flex;gap:8px;align-items:center;margin-bottom:8px}.yakin input{min-height:0}
+.kal{position:absolute;top:100%;left:0;z-index:10;width:270px;margin-top:6px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#fff;border:1px solid #d5dde3;border-radius:12px;box-shadow:0 12px 28px #0d2b4526}
+.kal[hidden]{display:none}
+.kal-atas{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+.kal button{min-height:40px;padding:0 8px;background:#fff;color:#1d2b36}
+.kal button:hover{background:#eaf4fc}
+.kal button.dipilih{background:#0b6fb8;color:#fff}
+.panel h2{font-size:1.15rem;color:var(--tua)}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filter a{padding:8px 16px;border:1px solid var(--garis);border-radius:8px;text-decoration:none}
+.filter a.on{background:var(--biru);border-color:var(--biru);color:#fff}
+html{scrollbar-gutter:stable}

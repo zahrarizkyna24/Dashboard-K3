@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block isi %}
+<div class="login"><aside><img src="{{ url_for('static', filename='logo-pln.png') }}" alt="Logo PLN"><h2>Monitoring K3</h2><p>Dokumen keselamatan, keamanan, dan lingkungan.</p></aside>
+<form method="post"><h1>Masuk</h1>
+<input type="hidden" name="csrf" value="{{session.csrf}}">
+<label>Username<input name="username" required autofocus autocapitalize="none" autocomplete="username"></label>
+<label>Password<input id="pw" type="password" name="password" required autocomplete="current-password"></label>
+<label class="cek"><input type="checkbox" onchange="pw.type=this.checked?'text':'password'">Tampilkan password</label>
+<button>Masuk</button></form></div>{% endblock %}

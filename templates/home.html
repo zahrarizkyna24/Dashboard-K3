@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block isi %}
+<style>
+.menu-utama{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:28px;max-width:1100px}
+.kotak{display:flex;align-items:center;gap:22px;padding:22px;border:1px solid #d5dde3;border-radius:16px;text-decoration:none;color:#0d2b45}
+.kotak:hover,.kotak:focus-visible{border-color:#0b6fb8;background:#f1f8fd}
+.kotak img{width:170px;height:140px;object-fit:contain;flex:none}
+.kotak span{display:block;font-size:1.3rem;line-height:1.35}
+.kotak b{display:block;margin-top:8px;font-size:2.6rem;line-height:1;color:#0b6fb8}
+@media(max-width:1100px){.kotak{flex-direction:column;text-align:center}}
+@media(max-width:600px){.menu-utama{grid-template-columns:1fr}}
+</style>
+<section class="hero"><h1>Monitoring K3 Terintegrasi</h1>
+<p>Pantau sertifikat, riksa uji, kinerja maturity level, dan kesiapan HSSE Control Center dalam satu tempat.</p>
+<div class="menu-utama">
+{% for k,v in MODUL.items() %}<a class="kotak" href="/{{k}}">
+<img src="{{ url_for('static', filename='img/' + k + '.jpg') }}" alt="">
+<div><span>{{ 'Kinerja Maturity Level' if k=='matlev' else v[0] }}</span><b>{{total[k]}}</b></div></a>{% endfor %}
+</div></section>{% endblock %}
