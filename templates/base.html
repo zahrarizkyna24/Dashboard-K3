@@ -1,7 +1,10 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Monitoring K3 PLN</title>
 <link rel="icon" href="{{ url_for('static', filename='logo-pln.png') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=4) }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=7) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='peran.css') }}"></head>
 <body class="{{ 'app' if user else 'masuk' }}">
 {% if user %}<header><a class="logo" href="/"><img src="{{ url_for('static', filename='logo-pln.png') }}" alt="Logo PLN"><span>Monitoring K3<small>{{ user['unit'] or 'PLN UID Aceh' }}</small></span></a>
@@ -13,4 +16,19 @@
 </header>{% endif %}
 <main>{% for msg in get_flashed_messages() %}<p class="flash" role="status">{{msg}}</p>{% endfor %}
 {% block isi %}{% endblock %}</main>
-<script src="{{ url_for('static', filename='form.js') }}"></script></body></html>
+<div id="konfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalJudul" hidden>
+  <div class="modal-box">
+    <div id="modalIkon" class="modal-ikon terima"></div>
+    <h3 id="modalJudul">Konfirmasi</h3>
+    <p id="modalPesan"></p>
+    <label id="modalAlasanWrap" class="modal-alasan" hidden>Alasan penolakan
+      <textarea id="modalAlasan" placeholder="Contoh: Scan halaman tanda tangan kurang jelas."></textarea>
+      <span id="modalErr" class="modal-err" hidden>Alasan penolakan wajib diisi.</span>
+    </label>
+    <div class="modal-aksi">
+      <button type="button" id="modalBatal" class="batal">Batal</button>
+      <button type="button" id="modalYa" class="terima">Ya</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='form.js', v=2) }}"></script></body></html>
