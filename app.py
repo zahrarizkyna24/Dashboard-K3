@@ -247,7 +247,10 @@ def modul(m):
 @app.post("/periksa/<m>/<int:i>")
 @peran("verifikator", "master")
 def periksa(m, i):
-    ambil(m, i)
+    r = ambil(m, i)
+    if r["status"] == "Diterima":
+        flash("Dokumen yang sudah diterima tidak dapat diubah statusnya.")
+        return redirect(request.referrer or url_for("modul", m=m))
     status, alasan = request.form.get("status"), request.form.get("alasan", "").strip()
     if status not in ("Diterima", "Ditolak") or (status == "Ditolak" and not alasan):
         flash("Untuk menolak, alasan wajib diisi.")
@@ -259,20 +262,31 @@ def periksa(m, i):
     return redirect(request.referrer or url_for("modul", m=m))
 
 @app.route("/ubah/<m>/<int:i>", methods=["GET", "POST"])
-@peran("master")
+@peran("master", "admin")
 def ubah(m, i):
     r = ambil(m, i)
+    is_admin = g.user["role"] == "admin"
+    if is_admin and r["status"] != "Ditolak":
+        abort(403)
     if request.method == "POST":
         if "hapus" in request.form:
+            if is_admin: abort(403)
             db().execute(f"DELETE FROM {m} WHERE id=?", (i,))
         else:
             v = baca_isian(m, False)
             if not v: return redirect(request.url)
             if "file" in v: v["drive_id"] = None
+            if is_admin:
+                v["status"], v["alasan"], v["pemeriksa"] = "Menunggu", "", ""
             db().execute(f"UPDATE {m} SET {','.join(k + '=?' for k in v)} WHERE id=?", list(v.values()) + [i])
         db().commit()
         drive.sinkron_latar()
-        flash("Data dihapus." if "hapus" in request.form else "Perubahan disimpan.")
+        if "hapus" in request.form:
+            flash("Data dihapus.")
+        elif is_admin:
+            flash("Perubahan disimpan, menunggu pemeriksaan ulang.")
+        else:
+            flash("Perubahan disimpan.")
         return redirect(url_for("modul", m=m))
     return render_template("ubah.html", m=m, title=MODUL[m][0], fields=MODUL[m][1], r=r)
 
