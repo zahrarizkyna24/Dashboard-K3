@@ -69,7 +69,7 @@ document.addEventListener('click', async e => {
     const bagian = ['.filter', 'form.search', '.scroll'];
     if (!bagian.every(s => baru.querySelector(s))) throw new Error('halaman lain');
     const utama = document.querySelector('main');
-    utama.style.minHeight = utama.offsetHeight + 'px'; // tinggi ditahan agar layar tidak naik
+    utama.style.minHeight = utama.offsetHeight + 'px';
     bagian.forEach(s => document.querySelector(s).replaceWith(baru.querySelector(s)));
     history.replaceState(null, '', a.href);
   } catch {
@@ -91,4 +91,66 @@ if (jenisSerkom && bidangSerkom && jenisSerkom.querySelector('optgroup')) {
   atur();
   if ([...jenisSerkom.options].some(o => o.value === terpilih)) jenisSerkom.value = terpilih;
   bidangSerkom.addEventListener('change', atur);
+}
+// Pop-up konfirmasi Terima / Tolak
+const modal = document.getElementById('konfirmModal');
+if (modal) {
+  const mIkon = document.getElementById('modalIkon');
+  const mJudul = document.getElementById('modalJudul');
+  const mPesan = document.getElementById('modalPesan');
+  const mWrap = document.getElementById('modalAlasanWrap');
+  const mAlasan = document.getElementById('modalAlasan');
+  const mErr = document.getElementById('modalErr');
+  const mBatal = document.getElementById('modalBatal');
+  const mYa = document.getElementById('modalYa');
+  let targetForm = null, targetStatus = '';
+  const tutup = () => { modal.hidden = true; targetForm = null; mErr.hidden = true; };
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.status form button.terima, .status form button.tolak');
+    if (!btn) return;
+    e.preventDefault();
+    targetForm = btn.closest('form');
+    targetStatus = btn.value;
+    const isTerima = targetStatus === 'Diterima';
+    const namaDok = targetForm.dataset.nama || 'ini';
+    mIkon.className = 'modal-ikon ' + (isTerima ? 'terima' : 'tolak');
+    mIkon.innerHTML = isTerima
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 2.6 17.2a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
+    mJudul.textContent = isTerima ? 'Terima dokumen ini?' : 'Tolak dokumen ini?';
+    mPesan.textContent = isTerima
+      ? `Dokumen "${namaDok}" akan ditandai sebagai Diterima.`
+      : `Dokumen "${namaDok}" akan ditandai sebagai Ditolak. Mohon tuliskan alasannya.`;
+    mWrap.hidden = isTerima;
+    mErr.hidden = true;
+    mAlasan.value = targetForm.querySelector('input[name="alasan"]')?.value || '';
+    mYa.className = isTerima ? 'terima' : 'tolak';
+    mYa.textContent = isTerima ? 'Ya, Terima' : 'Ya, Tolak';
+    modal.hidden = false;
+    if (!isTerima) mAlasan.focus();
+  });
+
+  mYa.addEventListener('click', () => {
+    if (!targetForm) return;
+    if (targetStatus === 'Ditolak' && !mAlasan.value.trim()) {
+      mErr.hidden = false;
+      mAlasan.focus();
+      return;
+    }
+    const inputAlasan = targetForm.querySelector('input[name="alasan"]');
+    if (inputAlasan) inputAlasan.value = mAlasan.value.trim();
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'status';
+    hidden.value = targetStatus;
+    targetForm.append(hidden);
+    const f = targetForm;
+    tutup();
+    f.submit();
+  });
+
+  mBatal.addEventListener('click', tutup);
+  modal.addEventListener('click', e => { if (e.target === modal) tutup(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) tutup(); });
 }
