@@ -427,7 +427,7 @@ def baca_isian(m, wajib_file):
     ext = up.filename.rsplit(".", 1)[-1].lower() if ada else ""
 
     salah = None
-    wajib_cek = [k for k in v if k != "unit_induk"]
+    wajib_cek = [k for k in v if k not in ("unit_induk", "no_registrasi")]
     if not all(v[k] for k in wajib_cek) or (wajib_file and not ada) or (ada and ext not in EXT):
         salah = "Lengkapi semua isian dan pilih dokumen PDF, gambar, Word, atau Excel."
     elif v.get("tgl_berakhir") and v["tgl_berakhir"] < v["tgl_terbit"]:
