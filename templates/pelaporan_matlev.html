@@ -1,0 +1,117 @@
+{% extends "base.html" %}{% block isi %}
+<style>
+.mtv-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:980px;margin-top:16px}
+.mtv-card{display:block;border:1px solid #d5dde3;border-radius:16px;overflow:hidden;text-decoration:none;background:#fff;color:#0d2b45}
+.mtv-card .top{padding:20px;color:#fff;font-weight:700}
+.mtv-card .bot{padding:18px 20px}
+.mtv-card.K3 .top{background:linear-gradient(135deg,#0d2b45,#0b6fb8)}
+.mtv-card.KAM .top{background:linear-gradient(135deg,#0f172a,#1e3a8a)}
+.mtv-card.Lingkungan .top{background:linear-gradient(135deg,#064e3b,#059669)}
+.mtv-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.btn-excel{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;border:1px solid #86efac;background:#ecfdf5;color:#065f46;font-weight:600;text-decoration:none}
+.mtv-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 16px;border:1px solid #d5dde3;border-radius:12px;background:#f8fafb;margin-bottom:16px}
+.mtv-sum small{display:block;color:#52646f;font-size:.76rem}
+.mtv-sum strong{display:block;color:#0d2b45;font-size:1rem;margin-top:2px}
+.lembar thead th{background:#0d2b45;color:#fff;padding:11px 12px}
+.lembar tr.induk td{font-weight:700;background:{{ '#e6f2fb' if bidang=='K3' else ('#e8edf7' if bidang=='KAM' else '#e6f5ee') }};color:#0d2b45}
+@media(max-width:900px){.mtv-sum{grid-template-columns:repeat(2,1fr)}.mtv-cards{grid-template-columns:1fr}}
+</style>
+
+{% if not bidang %}
+  <h1>Pelaporan Matlev</h1>
+  <div class="mtv-cards">
+    {% for b in MATLEV %}
+      <a class="mtv-card {{b}}" href="/pelaporan-matlev?bidang={{b}}">
+        <div class="top">{{ 'Triwulan' if b=='KAM' else 'Semester' }}</div>
+        <div class="bot"><strong style="font-size:1.5rem">{{b}}</strong></div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="mtv-head">
+    <h1>{{title}}</h1>
+    <a class="btn-excel" href="/pelaporan-matlev/ekspor?bidang={{bidang}}&periode={{periode}}&unit={{unit}}">Unduh Rekap CSV</a>
+  </div>
+
+  <form class="search">
+    <input type="hidden" name="bidang" value="{{bidang}}">
+    <select name="periode" aria-label="Periode" onchange="this.form.submit()">
+      {% for p in daftar_periode %}<option {{ 'selected' if p==periode }}>{{p}}</option>{% endfor %}
+    </select>
+    <select name="unit" aria-label="Unit" {% if user['role']=='admin' %}disabled{% endif %} onchange="this.form.submit()">
+      {% for u in unit_opsi %}<option value="{{u}}" {{ 'selected' if u==unit }}>{{u}}</option>{% endfor %}
+    </select>
+  </form>
+
+  <div class="mtv-sum">
+    <div><small>Unit Induk</small><strong>UID ACEH</strong></div>
+    <div><small>Unit</small><strong>{{unit}}</strong></div>
+    <div><small>Diunggah</small><strong>{{counts['diunggah']}}/{{counts['total']}}</strong></div>
+    <div><small>Diterima</small><strong style="color:#047857">{{counts['diterima']}}</strong></div>
+    <div><small>Menunggu</small><strong style="color:#b45309">{{counts['menunggu']}}</strong></div>
+    <div><small>Ditolak</small><strong style="color:#b91c1c">{{counts['ditolak']}}</strong></div>
+  </div>
+
+  <div class="scroll">
+    <table class="lembar">
+      <thead>
+        <tr>
+          <th style="width:64px">#</th>
+          <th>Action Plan</th>
+          <th>Status</th>
+          <th>File &amp; Aksi</th>
+        </tr>
+      </thead>
+      {% for no, judul, anak in plan %}
+      <tbody>
+        <tr class="induk">
+          <td>{{no}}</td>
+          <td colspan="3">{{judul}}</td>
+        </tr>
+        {% for n, kegiatan, _ in anak %}
+          {% set r = by_nomor.get(n) %}
+          <tr>
+            <td>{{n}}</td>
+            <td>{{kegiatan}}</td>
+            <td class="status">
+              {% if r %}
+                <span class="tag {{r['status']}}">{{r['status']}}</span>
+                {% if r['alasan'] %}<br><small>Alasan: {{r['alasan']}}</small>{% endif %}
+                {% if user['role'] in ('verifikator', 'master') and r['status'] != 'Diterima' %}
+                  <form method="post" action="/pelaporan-matlev/periksa/{{r['id']}}" data-nama="{{r['nama_file']}}">
+                    <input type="hidden" name="csrf" value="{{session.csrf}}">
+                    <input type="hidden" name="alasan" value="">
+                    <button class="terima" name="status" value="Diterima">Terima</button>
+                    <button class="tolak" name="status" value="Ditolak">Tolak</button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <small style="color:#64748b">Belum diunggah</small>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap">
+              <div class="aksi-ikon">
+                {% if r %}
+                  {% if r['file'].rsplit('.',1)[-1].lower() in ('pdf','jpg','jpeg','png') %}
+                    <a class="aksi-btn lihat" data-tip="Lihat" href="/pelaporan-matlev/dokumen/{{r['id']}}?lihat=1" target="_blank"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
+                  {% endif %}
+                  <a class="aksi-btn unduh" data-tip="Unduh" href="/pelaporan-matlev/dokumen/{{r['id']}}"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M4.5 19h15"/></svg></a>
+                {% endif %}
+                {% if boleh_upload and (not r or r['status'] != 'Diterima' or user['role']=='master') %}
+                  <form method="post" enctype="multipart/form-data" style="display:inline-flex;align-items:center;gap:6px">
+                    <input type="hidden" name="csrf" value="{{session.csrf}}">
+                    <input type="hidden" name="nomor" value="{{n}}">
+                    <input type="file" name="dokumen" required style="max-width:170px">
+                    <button type="submit">{{ 'Edit' if r else 'Upload' }}</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
