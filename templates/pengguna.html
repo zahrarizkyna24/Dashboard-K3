@@ -87,14 +87,14 @@
 
 <div class="kp-head">
   <h1>Kelola Pengguna &amp; Unit</h1>
-  <p>Tambah Unit Pelaksana atau Sub Unit (ULP) di bawah <strong>{{ UNIT_INDUK_DEFAULT }}</strong>, kelola akun per unit, dan cari akun dengan cepat.</p>
+  <p>Tambah atau hapus Unit Pelaksana dan Sub Unit (ULP) di bawah <strong>{{ UNIT_INDUK_DEFAULT }}</strong>. Semua perubahan langsung berlaku di seluruh dropdown akun.</p>
 </div>
 
 <div class="kp-top">
-  <!-- KARTU 1: TAMBAH UNIT / SUB UNIT -->
+  <!-- KARTU 1: TAMBAH / HAPUS UNIT & SUB UNIT -->
   <div class="kp-card">
     <div class="kp-card-title">
-      <h2>Tambah Unit / Sub Unit</h2>
+      <h2>Tambah / Hapus Unit &amp; Sub Unit</h2>
       <div class="kp-tabs" role="tablist">
         <button type="button" class="kp-tab aktif" data-tab="sub">Sub Unit (ULP)</button>
         <button type="button" class="kp-tab" data-tab="unit">Unit Baru</button>
@@ -183,9 +183,7 @@
         <label for="akunPassword">Password (min. 8 karakter)</label>
         <div class="pw-wrap">
           <input type="password" name="password" id="akunPassword" minlength="8" autocomplete="new-password" required>
-          <button type="button" class="pw-eye" aria-label="Lihat password" data-toggle-pw="akunPassword">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+          <button type="button" class="pw-eye" aria-label="Lihat password" data-toggle-pw="akunPassword"></button>
         </div>
       </div>
       <div class="kp-field">
@@ -279,9 +277,7 @@
         <td>
           <div class="pw-wrap" style="min-width:180px">
             <input type="password" name="password" form="{{ fid }}" id="pw-{{ loop.index }}" placeholder="Kosongkan jika tetap" minlength="8" autocomplete="new-password">
-            <button type="button" class="pw-eye" aria-label="Lihat password" data-toggle-pw="pw-{{ loop.index }}">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
+            <button type="button" class="pw-eye" aria-label="Lihat password" data-toggle-pw="pw-{{ loop.index }}"></button>
           </div>
         </td>
         <td>
@@ -307,26 +303,29 @@
 <script>
 (function () {
   const HIERARKI = {{ HIERARKI | tojson }};
-  const TAMBAHAN = new Set(({{ unit_tambahan_list | tojson }} || []).map(x => String(x).toLowerCase()));
   const SEMUA_AKUN = {{ semua_akun | tojson }} || [];
 
   const SVG_EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const SVG_EYE_OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 
-  const tabs = document.querySelectorAll(".kp-tab");
+ const tabs = document.querySelectorAll(".kp-tab");
   const panelSub = document.getElementById("panelSub");
   const panelUnit = document.getElementById("panelUnit");
-  tabs.forEach(btn => {
-    btn.addEventListener("click", () => {
-      tabs.forEach(b => b.classList.remove("aktif"));
-      btn.classList.add("aktif");
-      const isSub = btn.dataset.tab === "sub";
-      panelSub.hidden = !isSub;
-      panelUnit.hidden = isSub;
-    });
-  });
 
-  // Toggle mata password (ikon SVG mata / mata dicoret, posisi tetap)
+  function aktifkanTab(nama) {
+    const isSub = nama !== "unit";
+    tabs.forEach(b => b.classList.toggle("aktif", (b.dataset.tab === "sub") === isSub));
+    panelSub.hidden = !isSub;
+    panelUnit.hidden = isSub;
+    sessionStorage.setItem("kp_tab", isSub ? "sub" : "unit");
+  }
+
+  tabs.forEach(btn => {
+    btn.addEventListener("click", () => aktifkanTab(btn.dataset.tab));
+  });
+  aktifkanTab(sessionStorage.getItem("kp_tab") || "sub");
+
+  // Toggle mata password (SVG mata / mata dicoret, posisi tetap)
   document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
     btn.innerHTML = SVG_EYE;
     btn.addEventListener("click", () => {
@@ -347,7 +346,7 @@
     });
   });
 
-  // Daftar Sub Unit terdaftar
+  // Daftar Sub Unit terdaftar (semua bisa dihapus jika belum dipakai)
   const parentUnit = document.getElementById("parentUnit");
   const listSub = document.getElementById("listSub");
   const countSub = document.getElementById("countSub");
@@ -369,20 +368,18 @@
       const chip = document.createElement("span");
       chip.className = "kp-chip";
       chip.textContent = nama;
-      if (TAMBAHAN.has(nama.toLowerCase())) {
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "kp-chip-del";
-        del.title = "Hapus " + nama;
-        del.textContent = "×";
-        del.addEventListener("click", () => {
-          if (confirm('Hapus sub unit "' + nama + '"?')) {
-            document.getElementById("targetHapusSub").value = nama;
-            document.getElementById("formHapusSub").submit();
-          }
-        });
-        chip.appendChild(del);
-      }
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "kp-chip-del";
+      del.title = "Hapus " + nama;
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        if (confirm('Hapus sub unit "' + nama + '" dari semua dropdown?')) {
+          document.getElementById("targetHapusSub").value = nama;
+          document.getElementById("formHapusSub").submit();
+        }
+      });
+      chip.appendChild(del);
       listSub.appendChild(chip);
     });
   }
@@ -397,11 +394,22 @@
       warnSub.hidden = true;
     }
   }
+  const savedParent = sessionStorage.getItem("kp_parent");
+  if (savedParent && Array.from(parentUnit.options).some(o => o.value === savedParent)) {
+    parentUnit.value = savedParent;
+  }
+  parentUnit.addEventListener("change", () => {
+    sessionStorage.setItem("kp_parent", parentUnit.value);
+    renderSubs();
+  });
+  namaSub.addEventListener("input", cekSubDuplikat);
+  renderSubs();
+  
   parentUnit.addEventListener("change", renderSubs);
   namaSub.addEventListener("input", cekSubDuplikat);
   renderSubs();
 
-  // Daftar Unit Pelaksana terdaftar
+  // Daftar Unit Pelaksana terdaftar (semua bisa dihapus jika kosong & belum dipakai)
   const listUnit = document.getElementById("listUnit");
   const countUnit = document.getElementById("countUnit");
   const namaUnit = document.getElementById("namaUnit");
@@ -415,20 +423,18 @@
       const chip = document.createElement("span");
       chip.className = "kp-chip";
       chip.textContent = nama;
-      if (TAMBAHAN.has(nama.toLowerCase())) {
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "kp-chip-del";
-        del.title = "Hapus " + nama;
-        del.textContent = "×";
-        del.addEventListener("click", () => {
-          if (confirm('Hapus unit "' + nama + '"?')) {
-            document.getElementById("targetHapusUnit").value = nama;
-            document.getElementById("formHapusUnit").submit();
-          }
-        });
-        chip.appendChild(del);
-      }
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "kp-chip-del";
+      del.title = "Hapus " + nama;
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        if (confirm('Hapus unit "' + nama + '" dari semua dropdown?')) {
+          document.getElementById("targetHapusUnit").value = nama;
+          document.getElementById("formHapusUnit").submit();
+        }
+      });
+      chip.appendChild(del);
       listUnit.appendChild(chip);
     });
   }
