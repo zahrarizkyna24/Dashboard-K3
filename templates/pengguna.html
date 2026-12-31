@@ -1,16 +1,69 @@
 {% extends "base.html" %}{% block isi %}
 <h1>Kelola Pengguna</h1>
-<form method="post" class="panel search"><input type="hidden" name="csrf" value="{{session.csrf}}">
-<input name="nama_unit" placeholder="Nama ULP baru, mis. ULP Merduati" aria-label="Nama ULP baru" required>
-<button name="aksi" value="unit">Tambah ULP</button></form>
-<form method="post" class="panel grid"><input type="hidden" name="csrf" value="{{session.csrf}}">
-<label>Username<input name="username" required></label><label>Password<input name="password" minlength="8" required></label>
-<label>Peran<select name="role"><option value="admin">Admin</option><option value="verifikator">Verifikator</option></select></label>
-<label>Unit (untuk admin)<select name="unit"><option value="">-</option>{% for u in UNIT %}<option>{{u}}</option>{% endfor %}</select></label>
-<button name="aksi" value="tambah">Tambah akun</button></form>
-{% for a in daftar %}<form method="post" class="panel search"><input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="username" value="{{a['username']}}">
-<strong>{{a['username']}} ({{a['role']}})</strong>
-{% if a['role']=='admin' %}<select name="unit" aria-label="Unit">{% for u in UNIT %}<option {{ 'selected' if u==a['unit'] }}>{{u}}</option>{% endfor %}</select>{% endif %}
-<input name="password" placeholder="Password baru (opsional)" aria-label="Password baru">
-<button name="aksi" value="simpan">Simpan</button>{% if a['role']!='master' %}<button class="tolak" name="aksi" value="hapus">Hapus akun</button>{% endif %}</form>{% endfor %}
+
+<div class="panel grid">
+  <form method="post" class="search">
+    <input type="hidden" name="csrf" value="{{session.csrf}}">
+    <input name="nama_unit" placeholder="Unit baru (mis. UP3 Meulaboh Selatan)" required>
+    <button name="aksi" value="unit_baru">Tambah Unit</button>
+  </form>
+  <form method="post" class="search">
+    <input type="hidden" name="csrf" value="{{session.csrf}}">
+    <select name="parent_unit" required>
+      <option value="">Pilih Unit Induk</option>
+      {% for u in HIERARKI.keys() %}<option value="{{u}}">{{u}}</option>{% endfor %}
+    </select>
+    <input name="nama_sub" placeholder="Nama ULP / Sub Unit baru" required>
+    <button name="aksi" value="sub_baru">Tambah ULP</button>
+  </form>
+</div>
+
+<form method="post" class="panel grid">
+  <input type="hidden" name="csrf" value="{{session.csrf}}">
+  <label>Username<input name="username" required></label>
+  <label>Password<input name="password" minlength="8" required></label>
+  <label>Peran<select name="role"><option value="admin">Admin</option><option value="verifikator">Verifikator</option></select></label>
+  <label>Unit / Sub Unit (untuk admin)
+    <select name="unit">
+      <option value="">-</option>
+      <option value="{{UID_UNIT}}">{{UID_UNIT}}</option>
+      {% for induk, subs in HIERARKI.items() %}
+        <optgroup label="{{induk}}">
+          <option value="{{induk}}">{{induk}} (Tingkat Unit)</option>
+          {% for s in subs %}<option value="{{s}}">{{s}}</option>{% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </label>
+  <button name="aksi" value="tambah">Tambah akun</button>
+</form>
+
+<form class="search">
+  <input name="q" value="{{q}}" placeholder="Cari username, unit, atau ULP..." aria-label="Cari akun">
+  <button>Cari</button>
+</form>
+
+{% for a in daftar %}
+<form method="post" class="panel search">
+  <input type="hidden" name="csrf" value="{{session.csrf}}">
+  <input type="hidden" name="username" value="{{a['username']}}">
+  <strong>{{a['username']}} ({{a['role']}})</strong>
+  {% if a['role'] == 'admin' %}
+    <select name="unit" aria-label="Unit">
+      <option value="{{UID_UNIT}}" {{ 'selected' if a['unit']==UID_UNIT }}>{{UID_UNIT}}</option>
+      {% for induk, subs in HIERARKI.items() %}
+        <optgroup label="{{induk}}">
+          <option value="{{induk}}" {{ 'selected' if a['unit']==induk }}>{{induk}} (Tingkat Unit)</option>
+          {% for s in subs %}<option value="{{s}}" {{ 'selected' if a['unit']==s }}>{{s}}</option>{% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  {% endif %}
+  <input name="password" placeholder="Password baru (opsional)">
+  <button name="aksi" value="simpan">Simpan</button>
+  {% if a['role'] != 'master' %}<button class="tolak" name="aksi" value="hapus">Hapus akun</button>{% endif %}
+</form>
+{% else %}
+<p class="panel">Akun tidak ditemukan.</p>
+{% endfor %}
 {% endblock %}
