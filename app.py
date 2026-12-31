@@ -754,6 +754,36 @@ def pengguna():
                 db().commit()
                 muat_hierarki(db())
                 flash(f"{baru} ditambahkan di bawah {induk}.")
+        elif aksi == "hapus_unit":
+            target = f.get("target_unit", "").strip()
+            ada_di_tambahan = db().execute(
+                "SELECT 1 FROM unit_tambahan WHERE LOWER(nama)=LOWER(?) AND (parent IS NULL OR parent='')", (target,)
+            ).fetchone()
+            if not ada_di_tambahan:
+                flash("Hanya unit tambahan yang dapat dihapus.")
+            elif HIERARKI.get(target):
+                flash(f"Unit {target} masih punya sub unit. Hapus sub unit terlebih dahulu.")
+            elif db().execute("SELECT 1 FROM users WHERE LOWER(unit)=LOWER(?)", (target,)).fetchone():
+                flash(f"Unit {target} masih dipakai oleh akun.")
+            else:
+                db().execute("DELETE FROM unit_tambahan WHERE LOWER(nama)=LOWER(?)", (target,))
+                db().commit()
+                muat_hierarki(db())
+                flash(f"Unit {target} dihapus.")
+        elif aksi == "hapus_sub":
+            target = f.get("target_sub", "").strip()
+            ada_di_tambahan = db().execute(
+                "SELECT 1 FROM unit_tambahan WHERE LOWER(nama)=LOWER(?) AND parent IS NOT NULL AND parent!=''", (target,)
+            ).fetchone()
+            if not ada_di_tambahan:
+                flash("Hanya sub unit tambahan yang dapat dihapus.")
+            elif db().execute("SELECT 1 FROM users WHERE LOWER(unit)=LOWER(?)", (target,)).fetchone():
+                flash(f"Sub unit {target} masih dipakai oleh akun.")
+            else:
+                db().execute("DELETE FROM unit_tambahan WHERE LOWER(nama)=LOWER(?)", (target,))
+                db().commit()
+                muat_hierarki(db())
+                flash(f"Sub unit {target} dihapus.")
         elif aksi == "hapus":
             db().execute("DELETE FROM users WHERE username=? AND role!='master'", (nama,))
             db().commit()
@@ -782,19 +812,28 @@ def pengguna():
         return redirect(url_for("pengguna"))
 
     q = request.args.get("q", "").strip().lower()
-    semua = db().execute("SELECT * FROM users ORDER BY role, username").fetchall()
+    semua_rows = db().execute("SELECT * FROM users ORDER BY role, username").fetchall()
+    semua_akun = [{"username": r["username"], "role": r["role"], "unit": r["unit"] or ""} for r in semua_rows]
     if q:
         daftar = []
-        for a in semua:
+        for a in semua_rows:
             u_induk, u_sub = pecah_unit(a["unit"] or "")
             if q in a["username"].lower() or q in (a["unit"] or "").lower() or q in u_induk.lower() or q in u_sub.lower():
                 daftar.append(a)
     else:
-        daftar = semua
-    return render_template("pengguna.html", daftar=daftar, q=q)
-
+        daftar = semua_rows
+    unit_tambahan_list = [r["nama"] for r in db().execute("SELECT nama FROM unit_tambahan")]
+    return render_template(
+        "pengguna.html",
+        daftar=daftar,
+        semua_akun=semua_akun,
+        unit_tambahan_list=unit_tambahan_list,
+        q=q,
+    )
 init_db()
 drive.pasang(app, DB, UPLOAD, MODUL_DRIVE, db, peran)
 matlev.pasang(app, db, peran, unit_induk_list, parent_dari, is_sub_unit)
+
 if __name__ == "__main__":
     app.run(debug=True)
+
