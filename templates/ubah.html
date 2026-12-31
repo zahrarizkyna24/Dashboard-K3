@@ -1,16 +1,31 @@
 {% extends "base.html" %}{% from "_isian.html" import isian with context %}{% block isi %}
-<h1>Ubah {{title}}</h1>
-<form method="post" enctype="multipart/form-data" class="panel grid">
-  <input type="hidden" name="csrf" value="{{session.csrf}}">
+<h1>Ubah {{ title }}</h1>
+<form
+  method="post"
+  enctype="multipart/form-data"
+  class="panel grid"
+  data-konfirm-judul="Simpan perubahan?"
+  data-konfirm-pesan="Data dokumen akan diperbarui sesuai isian terbaru."
+  data-konfirm-ya="Ya, Simpan"
+  data-konfirm-jenis="simpan"
+>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
   {{ isian(fields, r) }}
   <label>Ganti dokumen (opsional)<input type="file" name="dokumen"></label>
-  <button>Simpan perubahan</button>
+  <button type="submit">Simpan perubahan</button>
 </form>
 {% if user['role'] == 'master' %}
-<form method="post" id="hapus">
-  <input type="hidden" name="csrf" value="{{session.csrf}}">
+<form
+  method="post"
+  id="hapus"
+  data-konfirm-judul="Hapus data ini?"
+  data-konfirm-pesan="Tindakan ini tidak dapat dibatalkan. Yakin ingin menghapus data?"
+  data-konfirm-ya="Ya, Hapus"
+  data-konfirm-jenis="hapus"
+>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
   <label class="yakin"><input type="checkbox" required> Saya yakin menghapus data ini</label>
-  <button class="tolak" name="hapus" value="1">Hapus data</button>
+  <button type="submit" class="tolak" name="hapus" value="1">Hapus data</button>
 </form>
 {% endif %}
 {% endblock %}
