@@ -1,69 +1,219 @@
 {% extends "base.html" %}{% block isi %}
-<h1>Kelola Pengguna</h1>
+<style>
+.kp-wrap{display:flex;flex-direction:column;gap:22px}
+.kp-sub{margin:4px 0 0;color:#52646f;font-size:.92rem}
+.kp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.kp-card{border:1px solid #d5dde3;border-radius:14px;background:#f8fafb;padding:20px}
+.kp-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.kp-card h2{margin:0;font-size:1rem;color:#0d2b45}
+.kp-tabs{display:inline-flex;border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:2px;gap:2px}
+.kp-tabs button{min-height:30px;padding:4px 12px;border:0;border-radius:6px;background:transparent;color:#475569;font-size:.78rem;font-weight:700;cursor:pointer}
+.kp-tabs button.on{background:#0b6fb8;color:#fff}
+.kp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kp-full{grid-column:1 / -1}
+.kp-field{display:grid;gap:5px;font-size:.86rem;font-weight:600;color:#1d2b36}
+.kp-field input,.kp-field select{min-height:42px;width:100%;border:1px solid #93a5b1;border-radius:8px;padding:0 12px;background:#fff;font-size:.9rem;font-weight:400;box-sizing:border-box}
+.kp-field input[readonly]{background:#eef2f6;border-color:#d5dde3;color:#334155}
+.kp-inline{display:flex;gap:10px;align-items:center}
+.kp-inline input{flex:1;min-width:0}
+.kp-btn{min-height:42px;padding:0 18px;border:0;border-radius:8px;background:#0b6fb8;color:#fff;font-size:.88rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.kp-btn:hover{background:#085890}
+.kp-btn-del{min-height:38px;width:38px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #d5dde3;border-radius:8px;background:#fff;color:#dc2626;cursor:pointer;padding:0}
+.kp-btn-del:hover{background:#fef2f2;border-color:#fca5a5}
+.kp-btn-save{min-height:38px;padding:0 14px;border:0;border-radius:8px;background:#0b6fb8;color:#fff;font-size:.82rem;font-weight:700;cursor:pointer}
+.kp-btn-save:hover{background:#085890}
+.kp-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kp-list-head h2{margin:0;font-size:1.1rem;color:#0d2b45}
+.kp-count{color:#52646f;font-size:.88rem}
+.kp-search{display:flex;gap:10px;margin:10px 0 12px}
+.kp-search input{flex:1;min-height:42px;border:1px solid #93a5b1;border-radius:8px;padding:0 12px;background:#fff;font-size:.9rem}
+.kp-table-wrap{overflow-x:auto;border:1px solid #d5dde3;border-radius:12px;background:#fff}
+.kp-table{width:100%;border-collapse:collapse;font-size:.88rem;text-align:left}
+.kp-table thead tr{background:#eaf2f8;border-bottom:1px solid #d5dde3;color:#0d2b45}
+.kp-table th,.kp-table td{padding:11px 14px;vertical-align:middle}
+.kp-table tbody tr{border-bottom:1px solid #e8eef3}
+.kp-table tbody tr:last-child{border-bottom:0}
+.kp-table tbody tr:hover{background:#f8fbfe}
+.kp-table select,.kp-table input[type=password]{min-height:38px;width:100%;min-width:190px;border:1px solid #93a5b1;border-radius:8px;padding:0 10px;background:#fff;font-size:.85rem;box-sizing:border-box}
+.kp-note{display:block;margin-top:3px;font-size:.75rem;color:#64748b}
+.kp-aksi{display:inline-flex;align-items:center;gap:6px;justify-content:flex-end}
+@media(max-width:1024px){.kp-cards{grid-template-columns:1fr}}
+@media(max-width:640px){.kp-grid{grid-template-columns:1fr}.kp-inline{flex-direction:column;align-items:stretch}}
+</style>
 
-<div class="panel grid">
-  <form method="post" class="search">
-    <input type="hidden" name="csrf" value="{{session.csrf}}">
-    <input name="nama_unit" placeholder="Unit baru (mis. UP3 Meulaboh Selatan)" required>
-    <button name="aksi" value="unit_baru">Tambah Unit</button>
-  </form>
-  <form method="post" class="search">
-    <input type="hidden" name="csrf" value="{{session.csrf}}">
-    <select name="parent_unit" required>
-      <option value="">Pilih Unit Induk</option>
-      {% for u in HIERARKI.keys() %}<option value="{{u}}">{{u}}</option>{% endfor %}
-    </select>
-    <input name="nama_sub" placeholder="Nama ULP / Sub Unit baru" required>
-    <button name="aksi" value="sub_baru">Tambah ULP</button>
-  </form>
+<div class="kp-wrap">
+  <div>
+    <h1 style="margin:0">Kelola Pengguna &amp; Unit</h1>
+    <p class="kp-sub">Tambah Unit Pelaksana / Sub Unit (ULP) di bawah <strong>{{UNIT_INDUK_DEFAULT}}</strong>, kelola akun per unit, dan cari akun dengan cepat.</p>
+  </div>
+
+  <div class="kp-cards">
+    <!-- Card 1: Tambah Unit / Sub Unit -->
+    <div class="kp-card">
+      <div class="kp-card-head">
+        <h2>Tambah Unit / Sub Unit</h2>
+        <div class="kp-tabs" role="tablist">
+          <button type="button" id="tabSub" class="on" onclick="gantiModeUnit('sub')">Sub Unit (ULP)</button>
+          <button type="button" id="tabUnit" onclick="gantiModeUnit('unit')">Unit Baru</button>
+        </div>
+      </div>
+
+      <!-- Form Sub Unit -->
+      <form method="post" id="formSub" class="kp-grid">
+        <input type="hidden" name="csrf" value="{{session.csrf}}">
+        <label class="kp-field">Unit Induk
+          <input type="text" value="{{UNIT_INDUK_DEFAULT}}" readonly>
+        </label>
+        <label class="kp-field">Unit Pelaksana Induk
+          <select name="parent_unit" required>
+            {% for u in HIERARKI.keys() %}
+              <option value="{{u}}">{{u}}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="kp-field kp-full">Nama Sub Unit / ULP Baru
+          <div class="kp-inline">
+            <input name="nama_sub" placeholder="Mis. ULP KUTA ALAM atau PLTD ..." required>
+            <button class="kp-btn" name="aksi" value="sub_baru">+ Tambah Sub Unit</button>
+          </div>
+        </label>
+      </form>
+
+      <!-- Form Unit Baru -->
+      <form method="post" id="formUnit" class="kp-grid" hidden>
+        <input type="hidden" name="csrf" value="{{session.csrf}}">
+        <label class="kp-field kp-full">Unit Induk
+          <input type="text" value="{{UNIT_INDUK_DEFAULT}}" readonly>
+        </label>
+        <label class="kp-field kp-full">Nama Unit Pelaksana Baru
+          <div class="kp-inline">
+            <input name="nama_unit" placeholder="Mis. UP3 Bireuen" required>
+            <button class="kp-btn" name="aksi" value="unit_baru">+ Tambah Unit</button>
+          </div>
+        </label>
+      </form>
+    </div>
+
+    <!-- Card 2: Tambah Akun Baru -->
+    <form method="post" class="kp-card kp-grid" style="align-content:start">
+      <div class="kp-full" style="margin-bottom:2px">
+        <h2>Tambah Akun Baru</h2>
+      </div>
+      <input type="hidden" name="csrf" value="{{session.csrf}}">
+      <label class="kp-field">Username
+        <input name="username" placeholder="Mis. ulp_sabang" required>
+      </label>
+      <label class="kp-field">Password (min. 8 karakter)
+        <input type="password" name="password" minlength="8" placeholder="Masukkan password" required>
+      </label>
+      <label class="kp-field">Peran
+        <select name="role" id="newRole" onchange="document.getElementById('newUnitSel').disabled=(this.value!=='admin')">
+          <option value="admin">Admin Unit / ULP</option>
+          <option value="verifikator">Verifikator</option>
+        </select>
+      </label>
+      <label class="kp-field">Unit &amp; Sub Unit (untuk Admin)
+        <select name="unit" id="newUnitSel">
+          <option value="">Pilih unit / ULP</option>
+          <option value="{{UID_UNIT}}">{{UID_UNIT}}</option>
+          {% for induk, subs in HIERARKI.items() %}
+            <optgroup label="{{induk}}">
+              <option value="{{induk}}">{{induk}} (Tingkat Unit)</option>
+              {% for s in subs %}<option value="{{s}}">{{s}}</option>{% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="kp-full" style="display:flex;justify-content:flex-end;margin-top:2px">
+        <button class="kp-btn" name="aksi" value="tambah">+ Tambah akun</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Daftar Akun -->
+  <div>
+    <div class="kp-list-head">
+      <h2>Daftar Akun</h2>
+      <span class="kp-count">{{daftar|length}} akun ditemukan</span>
+    </div>
+
+    <form class="kp-search" method="get">
+      <input name="q" value="{{q}}" placeholder="Cari username, unit (UP3/UP2D/UP2K), atau ULP..." aria-label="Cari akun">
+      <button class="kp-btn">Cari</button>
+    </form>
+
+    <div class="kp-table-wrap">
+      <table class="kp-table">
+        <thead>
+          <tr>
+            <th>Unit Induk</th>
+            <th>Username</th>
+            <th>Peran</th>
+            <th>Unit / Sub Unit (ULP)</th>
+            <th>Password Baru</th>
+            <th style="text-align:right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in daftar %}
+            {% set fid = 'usr-' ~ loop.index %}
+            {% set p_induk = parent_dari(a['unit']) %}
+            <tr>
+              <td>{{UNIT_INDUK_DEFAULT}}</td>
+              <td><strong>{{a['username']}}</strong></td>
+              <td>{{ 'Master' if a['role']=='master' else ('Verifikator' if a['role']=='verifikator' else 'Admin Unit') }}</td>
+              <td>
+                {% if a['role'] == 'admin' %}
+                  <select name="unit" form="{{fid}}" aria-label="Unit untuk {{a['username']}}">
+                    <option value="{{UID_UNIT}}" {{ 'selected' if a['unit']==UID_UNIT }}>{{UID_UNIT}}</option>
+                    {% for induk, subs in HIERARKI.items() %}
+                      <optgroup label="{{induk}}">
+                        <option value="{{induk}}" {{ 'selected' if a['unit']==induk }}>{{induk}} (Tingkat Unit)</option>
+                        {% for s in subs %}<option value="{{s}}" {{ 'selected' if a['unit']==s }}>{{s}}</option>{% endfor %}
+                      </optgroup>
+                    {% endfor %}
+                  </select>
+                  {% if p_induk %}<span class="kp-note">Induk UP3: {{p_induk}}</span>{% endif %}
+                {% else %}
+                  <span class="kp-note">Semua unit ({{UNIT_INDUK_DEFAULT}})</span>
+                {% endif %}
+              </td>
+              <td>
+                <input type="password" name="password" form="{{fid}}" placeholder="Opsional (min. 8)">
+              </td>
+              <td style="text-align:right;white-space:nowrap">
+                <form id="{{fid}}" method="post" style="display:none">
+                  <input type="hidden" name="csrf" value="{{session.csrf}}">
+                  <input type="hidden" name="username" value="{{a['username']}}">
+                </form>
+                <div class="kp-aksi">
+                  <button type="submit" form="{{fid}}" name="aksi" value="simpan" class="kp-btn-save">Simpan</button>
+                  {% if a['role'] != 'master' %}
+                    <button type="submit" form="{{fid}}" name="aksi" value="hapus" class="kp-btn-del"
+                      title="Hapus akun {{a['username']}}" aria-label="Hapus akun {{a['username']}}"
+                      onclick="return confirm('Hapus akun {{a['username']}}?')">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                    </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" style="text-align:center;color:#52646f;padding:24px">Tidak ada akun yang cocok dengan pencarian Anda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
-<form method="post" class="panel grid">
-  <input type="hidden" name="csrf" value="{{session.csrf}}">
-  <label>Username<input name="username" required></label>
-  <label>Password<input name="password" minlength="8" required></label>
-  <label>Peran<select name="role"><option value="admin">Admin</option><option value="verifikator">Verifikator</option></select></label>
-  <label>Unit / Sub Unit (untuk admin)
-    <select name="unit">
-      <option value="">-</option>
-      <option value="{{UID_UNIT}}">{{UID_UNIT}}</option>
-      {% for induk, subs in HIERARKI.items() %}
-        <optgroup label="{{induk}}">
-          <option value="{{induk}}">{{induk}} (Tingkat Unit)</option>
-          {% for s in subs %}<option value="{{s}}">{{s}}</option>{% endfor %}
-        </optgroup>
-      {% endfor %}
-    </select>
-  </label>
-  <button name="aksi" value="tambah">Tambah akun</button>
-</form>
-
-<form class="search">
-  <input name="q" value="{{q}}" placeholder="Cari username, unit, atau ULP..." aria-label="Cari akun">
-  <button>Cari</button>
-</form>
-
-{% for a in daftar %}
-<form method="post" class="panel search">
-  <input type="hidden" name="csrf" value="{{session.csrf}}">
-  <input type="hidden" name="username" value="{{a['username']}}">
-  <strong>{{a['username']}} ({{a['role']}})</strong>
-  {% if a['role'] == 'admin' %}
-    <select name="unit" aria-label="Unit">
-      <option value="{{UID_UNIT}}" {{ 'selected' if a['unit']==UID_UNIT }}>{{UID_UNIT}}</option>
-      {% for induk, subs in HIERARKI.items() %}
-        <optgroup label="{{induk}}">
-          <option value="{{induk}}" {{ 'selected' if a['unit']==induk }}>{{induk}} (Tingkat Unit)</option>
-          {% for s in subs %}<option value="{{s}}" {{ 'selected' if a['unit']==s }}>{{s}}</option>{% endfor %}
-        </optgroup>
-      {% endfor %}
-    </select>
-  {% endif %}
-  <input name="password" placeholder="Password baru (opsional)">
-  <button name="aksi" value="simpan">Simpan</button>
-  {% if a['role'] != 'master' %}<button class="tolak" name="aksi" value="hapus">Hapus akun</button>{% endif %}
-</form>
-{% else %}
-<p class="panel">Akun tidak ditemukan.</p>
-{% endfor %}
+<script>
+function gantiModeUnit(mode) {
+  const isSub = mode === 'sub';
+  document.getElementById('formSub').hidden = !isSub;
+  document.getElementById('formUnit').hidden = isSub;
+  document.getElementById('tabSub').classList.toggle('on', isSub);
+  document.getElementById('tabUnit').classList.toggle('on', !isSub);
+}
+</script>
 {% endblock %}
