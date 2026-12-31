@@ -1,47 +1,180 @@
 {% extends "base.html" %}{% block isi %}
 <style>
-.lembar td.no,.lembar th.no{width:70px}.lembar td.lv,.lembar th.lv{width:130px;text-align:center}
-.lembar input{width:100%;min-height:38px;text-align:center}
-.lembar tr.induk td,.lembar tr.akhir td{font-weight:700;background:#f1f8fd}
-.lembar + button{margin-top:16px}.scroll + button{margin-top:16px}
+.mtv-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:980px;margin-top:16px}
+.mtv-card{display:block;border:1px solid #d5dde3;border-radius:16px;overflow:hidden;text-decoration:none;background:#fff;color:#0d2b45}
+.mtv-card .top{padding:20px;color:#fff;font-weight:700}
+.mtv-card .bot{padding:18px 20px}
+.mtv-card.K3 .top{background:linear-gradient(135deg,#0d2b45,#0b6fb8)}
+.mtv-card.KAM .top{background:linear-gradient(135deg,#0f172a,#1e3a8a)}
+.mtv-card.Lingkungan .top{background:linear-gradient(135deg,#064e3b,#059669)}
+.mtv-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.btn-excel{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;border:1px solid #86efac;background:#ecfdf5;color:#065f46;font-weight:600;text-decoration:none}
+.mtv-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 16px;border:1px solid #d5dde3;border-radius:12px;background:#f8fafb;margin-bottom:16px}
+.mtv-sum small{display:block;color:#52646f;font-size:.78rem}
+.mtv-sum strong{display:block;color:#0d2b45;font-size:1rem;margin-top:2px}
+.lembar thead th{background:#0d2b45;color:#fff;padding:11px 12px}
+.lembar tr.induk td{font-weight:700;background:{{ '#e6f2fb' if bidang=='K3' else ('#e8edf7' if bidang=='KAM' else '#e6f5ee') }};color:#0d2b45}
+.lembar td.no,.lembar th.no{width:64px}
+.lembar td.lv,.lembar th.lv{width:118px;text-align:center}
+.lembar input{width:100%;min-height:36px;text-align:center;border-radius:6px;border:1px solid #93a5b1}
+.lembar tr.akhir td{font-weight:700;background:#f1f5f9;border-top:2px solid #cbd5e1}
+.sticky1{position:sticky;left:0;background:#fff;z-index:2}
+.sticky2{position:sticky;left:64px;background:#fff;z-index:2;border-right:1px solid #d5dde3;min-width:260px}
+tr.induk .sticky1,tr.induk .sticky2{background:{{ '#e6f2fb' if bidang=='K3' else ('#e8edf7' if bidang=='KAM' else '#e6f5ee') }}}
+thead .sticky1,thead .sticky2{background:#0d2b45!important;z-index:3}
+@media(max-width:720px){.mtv-cards,.mtv-sum{grid-template-columns:1fr}}
 </style>
-<h1>{{title}}</h1>
-{% if not bidang %}<div class="bidang">{% for b in MATLEV %}<a href="/matlev?bidang={{b}}">{{b}}<small>{{ 'Triwulan' if b=='KAM' else 'Semester' }}</small></a>{% endfor %}</div>
+
+{% if not bidang %}
+  <h1>Kinerja Matlev</h1>
+  <div class="mtv-cards">
+    {% for b in MATLEV %}
+      <a class="mtv-card {{b}}" href="/matlev?bidang={{b}}">
+        <div class="top">{{ 'Triwulan' if b=='KAM' else 'Semester' }}</div>
+        <div class="bot"><strong style="font-size:1.5rem">{{b}}</strong></div>
+      </a>
+    {% endfor %}
+  </div>
 {% else %}
-<form class="search"><input type="hidden" name="bidang" value="{{bidang}}">
-<select name="periode" aria-label="Periode" onchange="this.form.submit()">{% for p in daftar_periode %}<option {{ 'selected' if p==periode }}>{{p}}</option>{% endfor %}</select>
-{% if user['role']!='admin' %}<select name="unit" aria-label="Unit" onchange="this.form.submit()">{% for u in UNIT %}<option {{ 'selected' if u==unit }}>{{u}}</option>{% endfor %}</select>{% endif %}
-<button>Tampilkan</button></form>
-<form method="post"><input type="hidden" name="csrf" value="{{session.csrf}}">
-<div class="scroll"><table class="lembar" data-berbobot="{{ 1 if berbobot else 0 }}">
-<thead><tr><th class="no">#</th><th>Action Plan</th><th class="lv">Level</th></tr></thead>
-{% for no, judul, anak in plan %}<tbody>
-<tr class="induk"><td class="no">{{no}}</td><td>{{judul}}</td><td class="lv">-</td></tr>
-{% for n, kegiatan, bobot in anak %}<tr><td class="no">{{n}}</td><td>{{kegiatan}}</td>
-<td class="lv"><input type="text" inputmode="decimal" name="level_{{n}}" autocomplete="off" pattern="[0-4](\.[0-9]+)?|5(\.0+)?" title="Angka 0 sampai 5, pakai titik. Contoh: 3.5" value="{{nilai.get(n,'')}}" data-bobot="{{bobot}}" aria-label="Level {{n}}" {{ '' if boleh else 'disabled' }}></td></tr>{% endfor %}
-</tbody>{% endfor %}
-<tfoot><tr class="akhir"><td></td><td>Nilai Akhir</td><td class="lv" id="akhir">-</td></tr></tfoot>
-</table></div>
-{% if boleh %}<button>Simpan level</button>{% endif %}</form>
-<script>
-const tabel = document.querySelector('.lembar');
-const hitung = () => {
-  let jumlah = 0, total = 0, banyak = 0, lengkap = true;
-  tabel.querySelectorAll('tbody').forEach(grup => {
-    let n = 0, w = 0, kosong = false;
-    grup.querySelectorAll('input').forEach(i => {
-      if (i.value === '' || !(Number(i.value) >= 0 && Number(i.value) <= 5)) { kosong = true; return; }
-      n += i.value * i.dataset.bobot;
-      w += Number(i.dataset.bobot);
-    });
-    grup.querySelector('.induk .lv').textContent = kosong || !w ? '-' : (n / w).toFixed(2);
-    if (kosong) lengkap = false;
-    else { total += n; jumlah += n / w; banyak++; }
-  });
-  const akhir = tabel.dataset.berbobot === '1' ? total : jumlah / banyak;
-  document.getElementById('akhir').textContent = lengkap ? akhir.toFixed(2) : '-';
-};
-tabel.addEventListener('input', e => { e.target.value = e.target.value.replace(',', '.'); hitung(); });
-hitung();
-</script>
-{% endif %}{% endblock %}
+  <div class="mtv-head">
+    <h1>{{title}}</h1>
+    <a class="btn-excel" href="/matlev/ekspor?bidang={{bidang}}&periode={{periode}}&unit={{unit}}">
+      {{ 'Unduh Excel Akumulasi' if is_akumulasi else 'Unduh Excel' }}
+    </a>
+  </div>
+
+  <form class="search">
+    <input type="hidden" name="bidang" value="{{bidang}}">
+    <select name="periode" aria-label="Periode" onchange="this.form.submit()">
+      {% for p in daftar_periode %}<option {{ 'selected' if p==periode }}>{{p}}</option>{% endfor %}
+    </select>
+    <select name="unit" aria-label="Unit atau Akumulasi" onchange="this.form.submit()">
+      {% for u in unit_opsi %}
+        <option value="{{u}}" {{ 'selected' if u==unit }}>
+          {{ 'Akumulasi (Semua Unit)' if u==AKUMULASI_VALUE else u }}
+        </option>
+      {% endfor %}
+    </select>
+  </form>
+
+  {% if is_akumulasi %}
+    <div class="mtv-sum">
+      <div><small>Unit Induk</small><strong>UID ACEH</strong></div>
+      <div><small>Cakupan</small><strong>{{data_unit|length}} unit</strong></div>
+      <div><small>Unit Lengkap</small><strong>{{unit_lengkap}}/{{data_unit|length}}</strong></div>
+      <div><small>Rata-rata Akhir</small><strong>{{avg_akhir}}</strong></div>
+    </div>
+    <div class="scroll">
+      <table class="lembar">
+        <thead>
+          <tr>
+            <th class="no sticky1">#</th>
+            <th class="sticky2">Action Plan</th>
+            {% if berbobot %}<th>Bobot</th>{% endif %}
+            {% for d in data_unit %}
+              <th class="lv"><a style="color:#fff;text-decoration:none" href="/matlev?bidang={{bidang}}&periode={{periode}}&unit={{d['unit']}}">{{d['unit']}}</a></th>
+            {% endfor %}
+            <th class="lv">Rata-rata</th>
+          </tr>
+        </thead>
+        {% for no, judul, anak in plan %}
+        <tbody>
+          <tr class="induk">
+            <td class="no sticky1">{{no}}</td>
+            <td class="sticky2">{{judul}}</td>
+            {% if berbobot %}<td></td>{% endif %}
+            {% set s_nums = [] %}
+            {% for d in data_unit %}
+              <td class="lv">{{d['sec'][no]}}</td>
+              {% if d['sec'][no] != '-' %}{% set _ = s_nums.append(d['sec'][no]|float) %}{% endif %}
+            {% endfor %}
+            <td class="lv">{{avg_str(s_nums)}}</td>
+          </tr>
+          {% for n, kegiatan, bobot in anak %}
+          <tr>
+            <td class="no sticky1">{{n}}</td>
+            <td class="sticky2">{{kegiatan}}</td>
+            {% if berbobot %}<td class="lv">{{ "%.1f%%"|format(bobot*100) }}</td>{% endif %}
+            {% set i_nums = [] %}
+            {% for d in data_unit %}
+              {% set val = d['nilai'].get(n, '') %}
+              <td class="lv">{{ val if val != '' else '-' }}</td>
+              {% if val != '' %}{% set _ = i_nums.append(val|float) %}{% endif %}
+            {% endfor %}
+            <td class="lv"><strong>{{avg_str(i_nums)}}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+        <tfoot>
+          <tr class="akhir">
+            <td class="sticky1"></td>
+            <td class="sticky2">Nilai Akhir</td>
+            {% if berbobot %}<td></td>{% endif %}
+            {% for d in data_unit %}<td class="lv">{{d['akhir']}}</td>{% endfor %}
+            <td class="lv">{{avg_akhir}}</td>
+          </tr>
+          <tr>
+            <td class="sticky1"></td>
+            <td class="sticky2">Kelengkapan Indikator</td>
+            {% if berbobot %}<td></td>{% endif %}
+            {% for d in data_unit %}<td class="lv">{{d['terisi']}}/{{d['total']}}</td>{% endfor %}
+            <td class="lv"><strong>{{unit_lengkap}}/{{data_unit|length}} unit</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% else %}
+    <div class="mtv-sum">
+      <div><small>Unit Induk</small><strong>UID ACEH</strong></div>
+      <div><small>Unit</small><strong>{{unit}}</strong></div>
+      <div><small>Kelengkapan</small><strong>{{terisi}}/{{total_item}}</strong></div>
+      <div><small>Nilai Akhir</small><strong>{{final_score}}</strong></div>
+    </div>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{session.csrf}}">
+      <div class="scroll">
+        <table class="lembar">
+          <thead>
+            <tr>
+              <th class="no">#</th>
+              <th>Action Plan</th>
+              {% if berbobot %}<th class="lv">Bobot</th>{% endif %}
+              <th class="lv">Level (0–5)</th>
+            </tr>
+          </thead>
+          {% for no, judul, anak in plan %}
+          <tbody>
+            <tr class="induk">
+              <td class="no">{{no}}</td>
+              <td colspan="{{ 2 if berbobot else 1 }}">{{judul}}</td>
+              <td class="lv">{{sec_scores[no]}}</td>
+            </tr>
+            {% for n, kegiatan, bobot in anak %}
+            <tr>
+              <td class="no">{{n}}</td>
+              <td>{{kegiatan}}</td>
+              {% if berbobot %}<td class="lv">{{ "%.1f%%"|format(bobot*100) }}</td>{% endif %}
+              <td class="lv">
+                <input type="text" inputmode="decimal" name="level_{{n}}" autocomplete="off"
+                  pattern="[0-4](\.[0-9]+)?|5(\.0+)?" title="Angka 0 sampai 5"
+                  value="{{nilai.get(n, '')}}" {{ '' if boleh else 'disabled' }}>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% endfor %}
+          <tfoot>
+            <tr class="akhir">
+              <td></td>
+              <td colspan="{{ 2 if berbobot else 1 }}">Nilai Akhir</td>
+              <td class="lv">{{final_score}}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {% if boleh %}<button style="margin-top:14px">Simpan level</button>{% endif %}
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}
