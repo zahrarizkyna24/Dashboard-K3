@@ -1,28 +1,40 @@
 {% extends "base.html" %}{% from "_isian.html" import isian with context %}{% block isi %}
-<h1>{{title}}</h1>
+<h1>{{ title }}</h1>
 
 {% if boleh_edit_modul(user, m) %}
 <section class="panel" id="panelTambah">
   <h2>{{ 'Tambah / Perbarui Sertifikat' if m=='serkom' else 'Tambah dokumen' }}</h2>
-  <form method="post" enctype="multipart/form-data" class="grid" id="formTambah">
-    <input type="hidden" name="csrf" value="{{session.csrf}}">
+  <form
+    method="post"
+    enctype="multipart/form-data"
+    class="grid"
+    id="formTambah"
+    data-wajib="1"
+    data-konfirm-judul="Simpan dokumen ini?"
+    data-konfirm-pesan="Pastikan data dan file dokumen sudah benar sebelum disimpan."
+    data-konfirm-ya="Ya, Simpan"
+    data-konfirm-jenis="simpan"
+  >
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
     {{ isian(fields, request.form, bidang) }}
-    <label>Upload dokumen (maks. 10 MB)<input type="file" name="dokumen" required></label>
-    <button>Simpan dokumen</button>
+    <label>Upload dokumen (maks. 10 MB)
+      <input type="file" name="dokumen">
+    </label>
+    <button type="submit">Simpan dokumen</button>
   </form>
 </section>
 {% endif %}
 
 <form class="search">
-  <input name="q" value="{{q}}" placeholder="Cari nama, nomor, atau dokumen" aria-label="Kata kunci">
+  <input name="q" value="{{ q }}" placeholder="Cari nama, nomor, atau dokumen" aria-label="Kata kunci">
   {% if m == 'serkom' %}
-    <select name="bidang" aria-label="Bidang" onchange="this.form.submit()">
+    <select name="bidang" aria-label="Bidang" class="auto-submit">
       <option value="">Semua bidang</option>
-      {% for b in BIDANG_SERKOM %}<option {{ 'selected' if bidang==b }}>{{b}}</option>{% endfor %}
+      {% for b in BIDANG_SERKOM %}<option {{ 'selected' if bidang==b }}>{{ b }}</option>{% endfor %}
     </select>
   {% endif %}
   {% if m in ('serkom', 'riksa') %}
-    <select name="masa" aria-label="Masa berlaku" onchange="this.form.submit()">
+    <select name="masa" aria-label="Masa berlaku" class="auto-submit">
       <option value="" {{ 'selected' if not masa }}>Semua masa berlaku</option>
       <option value="segera" {{ 'selected' if masa=='segera' }}>Segera berakhir</option>
       <option value="kedaluwarsa" {{ 'selected' if masa=='kedaluwarsa' }}>Kedaluwarsa</option>
@@ -30,19 +42,18 @@
     </select>
   {% endif %}
   {% if user['role'] != 'admin' or user['unit'] == UID_UNIT %}
-    <select name="unit" id="filterUnit" aria-label="Unit" onchange="this.form.submit()">
+    <select name="unit" id="filterUnit" aria-label="Unit" class="auto-submit">
       <option value="">Semua unit</option>
-      {% for u in UNIT_INDUK_LIST %}<option value="{{u}}" {{ 'selected' if unit==u }}>{{u}}</option>{% endfor %}
+      {% for u in UNIT_INDUK_LIST %}<option value="{{ u }}" {{ 'selected' if unit==u }}>{{ u }}</option>{% endfor %}
     </select>
   {% endif %}
   {% if not is_sub_unit(user['unit']) %}
-    <select name="sub_unit" aria-label="Sub Unit" onchange="this.form.submit()">
+    <select name="sub_unit" aria-label="Sub Unit" class="auto-submit">
       <option value="">Semua sub unit</option>
-      {% for s in sub_opsi %}<option value="{{s}}" {{ 'selected' if sub_unit==s }}>{{s}}</option>{% endfor %}
+      {% for s in sub_opsi %}<option value="{{ s }}" {{ 'selected' if sub_unit==s }}>{{ s }}</option>{% endfor %}
     </select>
   {% endif %}
-  <button>Cari</button>
-  <button formaction="/ekspor/{{m}}">Ekspor ZIP</button>
+  <button type="submit" formaction="/ekspor/{{ m }}">Ekspor ZIP</button>
 </form>
 
 {% if m == 'serkom' %}
@@ -64,14 +75,14 @@
         {% set terbaru = g['items'][0] %}
         <tr>
           <td>
-            <button type="button" class="link" onclick="const el=document.getElementById('grp-{{loop.index}}'); el.hidden=!el.hidden;">
-              <strong>{{g['nama']}}</strong>
-            </button><br><small>{{g['nip']}}</small>
+            <button type="button" class="btn-grup-toggle" data-target="grp-{{ loop.index }}">
+              <strong>{{ g['nama'] }}</strong>
+            </button><br><small>{{ g['nip'] }}</small>
           </td>
-          <td>{{g['unit_induk']}}</td>
-          <td>{{g['unit']}}</td>
-          <td>{{g['sub_unit'] or '-'}}</td>
-          <td>{{g['items']|length}} file</td>
+          <td>{{ g['unit_induk'] }}</td>
+          <td>{{ g['unit'] }}</td>
+          <td>{{ g['sub_unit'] or '-' }}</td>
+          <td>{{ g['items']|length }} file</td>
           <td>
             {% if terbaru['id'] in lama %}<span class="tag info">Sudah diperbarui</span>
             {% elif terbaru['tgl_berakhir'] < today %}<span class="tag bad">Kedaluwarsa</span>
@@ -80,39 +91,47 @@
           </td>
           <td style="white-space:nowrap">
             {% if boleh_edit_modul(user, 'serkom') %}
-              <button type="button" class="link" onclick='isiPerbarui({{ {
-                "nama": terbaru["nama"], "nip": terbaru["nip"], "bidang": terbaru["bidang"],
-                "jenis": terbaru["jenis"], "unit": g["unit"], "sub_unit": g["sub_unit"]
-              } | tojson }})'>+ Update File Baru</button>
+              <button
+                type="button"
+                class="btn-perbarui-serkom"
+                data-nama="{{ terbaru['nama'] }}"
+                data-nip="{{ terbaru['nip'] }}"
+                data-bidang="{{ terbaru['bidang'] }}"
+                data-jenis="{{ terbaru['jenis'] }}"
+                data-unit="{{ g['unit'] }}"
+                data-sub-unit="{{ g['sub_unit'] or '' }}"
+              >+ Update File Baru</button>
             {% endif %}
           </td>
         </tr>
-        <tr id="grp-{{loop.index}}" hidden>
+        <tr id="grp-{{ loop.index }}" hidden>
           <td colspan="7" style="background:#f8fafc;padding:12px">
             <table style="width:100%">
               <thead><tr><th>Bidang</th><th>Jenis</th><th>No Sertifikat</th><th>Terbit</th><th>Berakhir</th><th>File</th><th>Dokumen</th></tr></thead>
               <tbody>
                 {% for r in g['items'] %}
                 <tr>
-                  <td>{{r['bidang']}}</td>
-                  <td>{{r['jenis']}}</td>
-                  <td>{{r['no_sertifikat']}}</td>
-                  <td>{{r['tgl_terbit']}}</td>
-                  <td>{{r['tgl_berakhir']}}
+                  <td>{{ r['bidang'] }}</td>
+                  <td>{{ r['jenis'] }}</td>
+                  <td>{{ r['no_sertifikat'] }}</td>
+                  <td>{{ r['tgl_terbit'] }}</td>
+                  <td>{{ r['tgl_berakhir'] }}
                     {% if r['id'] in lama %}<span class="tag info">Sudah diperbarui</span>
                     {% elif r['tgl_berakhir'] < today %}<span class="tag bad">Kedaluwarsa</span>
                     {% elif r['tgl_berakhir'] <= soon %}<span class="tag warn">Segera berakhir</span>{% endif %}
                   </td>
-                  <td>{{r['nama_file']}}</td>
-                  <td style="white-space:nowrap"><div class="aksi-ikon">
-                    {% if r['file'].rsplit('.',1)[-1].lower() in ('pdf','jpg','jpeg','png') %}
-                      <a class="aksi-btn lihat" data-tip="Lihat" href="/dokumen/serkom/{{r['id']}}?lihat=1" target="_blank"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
-                    {% endif %}
-                    <a class="aksi-btn unduh" data-tip="Unduh" href="/dokumen/serkom/{{r['id']}}"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M4.5 19h15"/></svg></a>
-                    {% if boleh_edit_modul(user, 'serkom') %}
-                      <a class="aksi-btn ubah" data-tip="Ubah" href="/ubah/serkom/{{r['id']}}"><svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/></svg></a>
-                    {% endif %}
-                  </div></td>
+                  <td>{{ r['nama_file'] }}</td>
+                  <td style="white-space:nowrap">
+                    <div class="aksi-ikon">
+                      {% if r['file'].rsplit('.',1)[-1].lower() in ('pdf','jpg','jpeg','png') %}
+                        <a class="aksi-btn lihat" data-tip="Lihat" href="/dokumen/serkom/{{ r['id'] }}?lihat=1" target="_blank"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
+                      {% endif %}
+                      <a class="aksi-btn unduh" data-tip="Unduh" href="/dokumen/serkom/{{ r['id'] }}"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M4.5 19h15"/></svg></a>
+                      {% if boleh_edit_modul(user, 'serkom') %}
+                        <a class="aksi-btn ubah" data-tip="Ubah" href="/ubah/serkom/{{ r['id'] }}"><svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/></svg></a>
+                      {% endif %}
+                    </div>
+                  </td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -125,26 +144,13 @@
     </tbody>
   </table>
 </div>
-<script>
-function isiPerbarui(d) {
-  const f = document.getElementById('formTambah');
-  if (!f) return;
-  if (f.nama) f.nama.value = d.nama || '';
-  if (f.nip) f.nip.value = d.nip || '';
-  if (f.bidang) { f.bidang.value = d.bidang || ''; f.bidang.dispatchEvent(new Event('change')); }
-  setTimeout(() => { if (f.jenis) f.jenis.value = d.jenis || ''; }, 50);
-  if (f.unit && !f.unit.disabled) { f.unit.value = d.unit || ''; f.unit.dispatchEvent(new Event('change')); }
-  setTimeout(() => { if (f.sub_unit && !f.sub_unit.disabled) f.sub_unit.value = d.sub_unit || ''; }, 50);
-  document.getElementById('panelTambah').scrollIntoView({ behavior: 'smooth' });
-}
-</script>
 {% else %}
 <div class="scroll">
   <table>
     <thead>
       <tr>
         <th>Unit Induk</th><th>Unit</th><th>Sub Unit</th>
-        {% for f in fields if f[0] != 'unit' %}<th>{{f[1]}}</th>{% endfor %}
+        {% for f in fields if f[0] != 'unit' %}<th>{{ f[1] }}</th>{% endfor %}
         <th>Dokumen</th>
       </tr>
     </thead>
@@ -152,11 +158,11 @@ function isiPerbarui(d) {
       {% for r in rows %}
         {% set u_induk, u_sub = pecah_unit(r['unit']) %}
         <tr>
-          <td>{{r['unit_induk'] or UNIT_INDUK_DEFAULT}}</td>
-          <td>{{u_induk}}</td>
-          <td>{{u_sub or '-'}}</td>
+          <td>{{ r['unit_induk'] or UNIT_INDUK_DEFAULT }}</td>
+          <td>{{ u_induk }}</td>
+          <td>{{ u_sub or '-' }}</td>
           {% for f in fields if f[0] != 'unit' %}
-            <td>{{r[f[0]] or '-'}}
+            <td>{{ r[f[0]] or '-' }}
               {% if f[0] == 'tgl_berakhir' %}
                 {% if r['id'] in lama %}<span class="tag info">Sudah diperbarui</span>
                 {% elif r[f[0]] < today %}<span class="tag bad">Kedaluwarsa</span>
@@ -164,18 +170,20 @@ function isiPerbarui(d) {
               {% endif %}
             </td>
           {% endfor %}
-          <td style="white-space:nowrap"><div class="aksi-ikon">
-            {% if r['file'].rsplit('.',1)[-1].lower() in ('pdf','jpg','jpeg','png') %}
-              <a class="aksi-btn lihat" data-tip="Lihat" href="/dokumen/{{m}}/{{r['id']}}?lihat=1" target="_blank"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
-            {% endif %}
-            <a class="aksi-btn unduh" data-tip="Unduh" href="/dokumen/{{m}}/{{r['id']}}"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M4.5 19h15"/></svg></a>
-            {% if boleh_edit_modul(user, m) %}
-              <a class="aksi-btn ubah" data-tip="Ubah" href="/ubah/{{m}}/{{r['id']}}"><svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/></svg></a>
-            {% endif %}
-          </div></td>
+          <td style="white-space:nowrap">
+            <div class="aksi-ikon">
+              {% if r['file'].rsplit('.',1)[-1].lower() in ('pdf','jpg','jpeg','png') %}
+                <a class="aksi-btn lihat" data-tip="Lihat" href="/dokumen/{{ m }}/{{ r['id'] }}?lihat=1" target="_blank"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
+              {% endif %}
+              <a class="aksi-btn unduh" data-tip="Unduh" href="/dokumen/{{ m }}/{{ r['id'] }}"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M4.5 19h15"/></svg></a>
+              {% if boleh_edit_modul(user, m) %}
+                <a class="aksi-btn ubah" data-tip="Ubah" href="/ubah/{{ m }}/{{ r['id'] }}"><svg viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/></svg></a>
+              {% endif %}
+            </div>
+          </td>
         </tr>
       {% else %}
-        <tr><td colspan="{{fields|length + 3}}">Belum ada dokumen.</td></tr>
+        <tr><td colspan="{{ fields|length + 3 }}">Belum ada dokumen.</td></tr>
       {% endfor %}
     </tbody>
   </table>
