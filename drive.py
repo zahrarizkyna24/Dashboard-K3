@@ -95,7 +95,7 @@ def pasang(app, db_path, upload, modul, db, peran):
     def drive_halaman():
         if request.method == "POST":
             if not config():
-                flash("File google.json belum ada. Lihat PANDUAN.md.")
+                flash("Konfigurasi Google Drive belum diatur oleh administrator.")
             elif request.form["aksi"] == "hubungkan":
                 session["state"] = secrets.token_urlsafe(24)
                 return redirect("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
