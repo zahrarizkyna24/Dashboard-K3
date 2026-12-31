@@ -4,14 +4,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=7) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=8) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='peran.css') }}"></head>
 <body class="{{ 'app' if user else 'masuk' }}">
 {% if user %}<header><a class="logo" href="/"><img src="{{ url_for('static', filename='logo-pln.png') }}" alt="Logo PLN"><span>Monitoring K3<small>{{ user['unit'] or 'PLN UID Aceh' }}</small></span></a>
-<nav><a href="/" {% if request.path=='/' %}class="on"{% endif %}>Beranda</a>
-{% for k,v in MODUL.items() %}<a href="/{{k}}" {% if request.path=='/'+k and not request.args.get('bidang') %}class="on"{% endif %}>{{v[0]}}</a>
-{% if k=='matlev' and request.path=='/matlev' %}{% for b in MATLEV %}<a class="sub {{ 'on' if request.args.get('bidang')==b }}" href="/matlev?bidang={{b}}">{{b}}</a>{% endfor %}{% endif %}{% endfor %}
-{% if user['role']=='master' %}<a href="/pengguna" {% if request.path=='/pengguna' %}class="on"{% endif %}>Kelola Pengguna</a><a href="/drive" {% if request.path=='/drive' %}class="on"{% endif %}>Google Drive</a>{% endif %}</nav>
+<nav>
+  <a href="/" {% if request.path=='/' %}class="on"{% endif %}>Beranda</a>
+  <a href="/serkom" {% if request.path=='/serkom' %}class="on"{% endif %}>Sertifikat Kompetensi</a>
+  <a href="/riksa" {% if request.path=='/riksa' %}class="on"{% endif %}>Riksa Uji</a>
+  <a href="/matlev" {% if request.path=='/matlev' and not request.args.get('bidang') %}class="on"{% endif %}>Kinerja Matlev</a>
+  {% if request.path=='/matlev' %}{% for b in MATLEV %}<a class="sub {{ 'on' if request.args.get('bidang')==b }}" href="/matlev?bidang={{b}}">{{b}}</a>{% endfor %}{% endif %}
+  <a href="/hsse" {% if request.path=='/hsse' %}class="on"{% endif %}>HSSE Control Center</a>
+  <a href="/pelaporan-matlev" {% if request.path=='/pelaporan-matlev' and not request.args.get('bidang') %}class="on"{% endif %}>Pelaporan Matlev</a>
+  {% if request.path=='/pelaporan-matlev' %}{% for b in MATLEV %}<a class="sub {{ 'on' if request.args.get('bidang')==b }}" href="/pelaporan-matlev?bidang={{b}}">{{b}}</a>{% endfor %}{% endif %}
+  {% if user['role']=='master' %}
+    <a href="/pengguna" {% if request.path=='/pengguna' %}class="on"{% endif %}>Kelola Pengguna</a>
+    <a href="/drive" {% if request.path=='/drive' %}class="on"{% endif %}>Google Drive</a>
+  {% endif %}
+</nav>
 <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{session.csrf}}"><button class="link">Keluar</button></form>
 </header>{% endif %}
 <main>{% for msg in get_flashed_messages() %}<p class="flash" role="status">{{msg}}</p>{% endfor %}
