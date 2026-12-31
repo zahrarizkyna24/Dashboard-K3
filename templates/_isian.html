@@ -1,10 +1,60 @@
 {% macro isian(fields, v, bidang='') %}
-{% for name,label,type,opts in fields %}
-{% if name=='unit' and user['role']=='admin' %}<label>Unit<input value="{{user['unit']}}" name="unit" readonly></label>
-{% elif name=='bidang' and bidang %}<input type="hidden" name="bidang" value="{{bidang}}">
-{% else %}<label>{{label}}
-{% if type in ('select','group') %}<select name="{{name}}" required><option value="">Pilih</option>
-{% if type=='group' %}{% for grp,items in opts.items() %}<optgroup label="{{grp}}">{% for o in items %}<option {{ 'selected' if v[name]==o }}>{{o}}</option>{% endfor %}</optgroup>{% endfor %}
-{% else %}{% for o in opts if not (name=='periode' and bidang and o.startswith('Triwulan') != (bidang=='KAM')) %}<option {{ 'selected' if v[name]==o }}>{{o}}</option>{% endfor %}{% endif %}</select>
-{% else %}<input type="{{type}}" name="{{name}}" value="{{v[name] or ''}}" required>{% endif %}</label>{% endif %}
-{% endfor %}{% endmacro %}
+{% for name, label, type, opts in fields %}
+  {% if name == 'unit' %}
+    {% set u_induk, u_sub = pecah_unit(v[name] if v and v[name] else (user['unit'] if user['role']=='admin' else '')) %}
+    <label>Unit
+      <select name="unit" id="inpUnit" {% if user['role']=='admin' and user['unit']!=UID_UNIT %}disabled{% endif %} required>
+        <option value="">Pilih Unit</option>
+        {% for u in UNIT_INDUK_LIST %}
+          <option value="{{u}}" {{ 'selected' if u_induk == u }}>{{u}}</option>
+        {% endfor %}
+      </select>
+      {% if user['role']=='admin' and user['unit']!=UID_UNIT %}<input type="hidden" name="unit" value="{{u_induk}}">{% endif %}
+    </label>
+    <label>Sub Unit (ULP)
+      <select name="sub_unit" id="inpSubUnit" {% if user['role']=='admin' and is_sub_unit(user['unit']) %}disabled{% endif %}>
+        <option value="">- (Tingkat Unit)</option>
+      </select>
+      {% if user['role']=='admin' and is_sub_unit(user['unit']) %}<input type="hidden" name="sub_unit" value="{{user['unit']}}">{% endif %}
+    </label>
+    <script>
+      (() => {
+        const H = {{ HIERARKI | tojson }};
+        const uEl = document.getElementById('inpUnit');
+        const sEl = document.getElementById('inpSubUnit');
+        const initSub = {{ u_sub | tojson }};
+        const isiSub = (pilih) => {
+          sEl.innerHTML = '<option value="">- (Tingkat Unit)</option>';
+          const list = H[uEl.value] || [];
+          list.forEach(s => {
+            const o = new Option(s, s);
+            if (pilih && pilih.toLowerCase() === s.toLowerCase()) o.selected = true;
+            sEl.add(o);
+          });
+        };
+        isiSub(initSub);
+        uEl.addEventListener('change', () => isiSub(''));
+      })();
+    </script>
+  {% elif name == 'bidang' and bidang %}
+    <input type="hidden" name="bidang" value="{{bidang}}">
+  {% else %}
+    <label>{{label}}
+      {% if type in ('select', 'group') %}
+        <select name="{{name}}" required>
+          <option value="">Pilih</option>
+          {% if type == 'group' %}
+            {% for grp, items in opts.items() %}
+              <optgroup label="{{grp}}">{% for o in items %}<option {{ 'selected' if v and v[name]==o }}>{{o}}</option>{% endfor %}</optgroup>
+            {% endfor %}
+          {% else %}
+            {% for o in opts %}<option {{ 'selected' if v and v[name]==o }}>{{o}}</option>{% endfor %}
+          {% endif %}
+        </select>
+      {% else %}
+        <input type="{{type}}" name="{{name}}" value="{{ (v[name] if v else '') or '' }}" required>
+      {% endif %}
+    </label>
+  {% endif %}
+{% endfor %}
+{% endmacro %}
